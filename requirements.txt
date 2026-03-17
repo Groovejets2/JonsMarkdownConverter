@@ -1,0 +1,8 @@
+Flask==3.0.0
+markitdown[all]==0.1.4
+marker-pdf
+torch
+pymupdf
+Markdown
+python-docx
+htmldocx

@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jon's Markdown Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #5a67d8;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .converter-options {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .converter-options label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .converter-select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .converter-info {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .converter-info.active {
+            display: block;
+        }
+
+        .info-auto {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            color: #0c5460;
+        }
+
+        .info-pdfplumber {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            color: #155724;
+        }
+
+        .info-marker {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            color: #856404;
+        }
+
+        .info-basic {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            color: #721c24;
+        }
+
+        .selected-file {
+            margin: 20px 0;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .selected-file.show {
+            display: block;
+        }
+
+        .result-area {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-area.show {
+            display: block;
+        }
+
+        .metadata {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .metadata-item {
+            margin: 5px 0;
+        }
+
+        .markdown-preview {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #dc3545;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .supported-formats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .supported-formats h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .format-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .format-tag {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .format-tag.disabled {
+            background: #ccc;
+            color: #666;
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Jon's Markdown Converter</h1>
+            <p>Convert Office documents and PDFs to Markdown &mdash; or drop a <strong>.md</strong> file to export as <strong>.docx</strong></p>
+        </div>
+
+        <div class="card">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📎</div>
+                <h3>Click to upload or drag and drop</h3>
+                <p id="uploadHint">Support for Word, Excel, PowerPoint, PDF, and more</p>
+                <p style="margin-top: 8px; font-size: 0.85em; color: #764ba2;">💡 Drop a <strong>.md</strong> file to load it, then click <strong>Download .docx File</strong> to convert to Word</p>
+                <input type="file" id="fileInput" class="file-input" accept=".docx,.xlsx,.pptx,.pdf,.html,.txt,.rtf,.md,.jpg,.jpeg,.png,.gif,.bmp,.tiff,.webp">
+            </div>
+
+            <div class="selected-file" id="selectedFile">
+                <strong>Selected:</strong> <span id="fileName"></span>
+            </div>
+
+            <div class="converter-options">
+                <label for="converterSelect">Conversion Method:</label>
+                <select id="converterSelect" class="converter-select">
+                    <option value="auto" selected>Auto (Recommended) - Best method for file type</option>
+                    <option value="pdfplumber">pdfplumber - PDF with tables (if available)</option>
+                    <option value="marker">Marker - Advanced PDF/OCR (if available)</option>
+                    <option value="markitdown">MarkItDown - Basic conversion</option>
+                    <option value="md2docx">markdown + python-docx - Convert .md to MS Word (.docx)</option>
+                    <option value="docx_tables">python-docx - Word tables &amp; images (.docx only)</option>
+                </select>
+
+                <div id="infoAuto" class="converter-info info-auto active">
+                    <strong>✓ Recommended:</strong> Automatically selects the best converter:
+                    <ul style="margin: 5px 0 0 20px;">
+                        <li>PDFs → pdfplumber (preserves tables) or MarkItDown fallback</li>
+                        <li>Office docs → MarkItDown</li>
+                        <li>Images → MarkItDown</li>
+                    </ul>
+                </div>
+
+                <div id="infoPdfplumber" class="converter-info info-pdfplumber">
+                    <strong>📊 pdfplumber:</strong> Best for PDFs with tables and structured data. Extracts tables as proper markdown tables. Requires pdfplumber to be installed.
+                </div>
+
+                <div id="infoMarker" class="converter-info info-marker">
+                    <strong>🔬 Marker:</strong> Advanced ML-based PDF converter with OCR support. Handles scanned PDFs and complex layouts. Requires marker-pdf and PyTorch installation. May not work reliably on Windows.
+                </div>
+
+                <div id="infoBasic" class="converter-info info-basic">
+                    <strong>⚠️ MarkItDown:</strong> Basic text extraction only. Tables and formatting may be lost. Use only if other methods unavailable.
+                </div>
+
+                <div id="infoMdDocx" class="converter-info info-md2docx">
+                    <strong>📝 markdown + python-docx:</strong> Converts a <code>.md</code> Markdown file directly to a Word <code>.docx</code> document. Preserves headings, bold, italic, tables, and code blocks. Only accepts <code>.md</code> files.
+                </div>
+
+                <div id="infoDocxTables" class="converter-info info-docx-tables">
+                    <strong>📄 python-docx (Word tables &amp; images):</strong> Advanced Word document extraction. Walks the document in reading order — preserving <strong>headings</strong>, <strong>paragraphs</strong>, <strong>tables</strong> (as proper markdown tables), and <strong>embedded images</strong> (inline as base64). Use this instead of MarkItDown or Auto when your <code>.docx</code> contains tables or images. Only accepts <code>.docx</code> files.
+                </div>
+            </div>
+
+            <div style="text-align: center;">
+                <button id="convertBtn" class="btn" disabled>Convert to Markdown</button>
+            </div>
+            <div id="md2docxNote" style="display:none; text-align:center; margin-top:10px; font-size:0.88em; color:#764ba2;">💡 Only <strong>.md</strong> files accepted. The Word document will open a Save As dialog.</div>
+            <div id="docxTablesNote" style="display:none; text-align:center; margin-top:10px; font-size:0.88em; color:#2d6a4f;">💡 Only <strong>.docx</strong> files accepted. Tables and images are extracted and preserved in the markdown output.</div>
+
+            <div class="error" id="errorArea">
+                <strong>Error:</strong> <span id="errorMessage"></span>
+            </div>
+
+            <div class="loading" id="loadingArea">
+                <div class="spinner"></div>
+                <p>Converting your document...</p>
+            </div>
+
+            <div class="result-area" id="resultArea">
+                <div class="metadata" id="metadata"></div>
+                
+                <h3>Markdown Output:</h3>
+                <div class="markdown-preview" id="markdownPreview"></div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button id="downloadBtn" class="btn">Save As .md File</button>
+                    <button id="downloadDocxBtn" class="btn" style="margin-left:10px;">Save As .docx File</button>
+                    <button id="copyBtn" class="btn btn-secondary">Copy to Clipboard</button>
+                </div>
+                <div style="text-align: center; margin-top: 12px;">
+                    <button id="convertAnotherBtn" class="btn btn-secondary">Convert Another File</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card supported-formats">
+            <h3>Supported Formats for <span id="currentConverter">Auto</span></h3>
+            <div class="format-tags" id="formatTags">
+                {% for ext, name in supported_formats.items() %}
+                <span class="format-tag" data-format="{{ ext }}">.{{ ext }}</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let markdownContent = '';
+        let filename = '';
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFileDiv = document.getElementById('selectedFile');
+        const fileNameSpan = document.getElementById('fileName');
+        const convertBtn = document.getElementById('convertBtn');
+        const converterSelect = document.getElementById('converterSelect');
+        const errorArea = document.getElementById('errorArea');
+        const errorMessage = document.getElementById('errorMessage');
+        const loadingArea = document.getElementById('loadingArea');
+        const resultArea = document.getElementById('resultArea');
+        const markdownPreview = document.getElementById('markdownPreview');
+        const metadata = document.getElementById('metadata');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadDocxBtn = document.getElementById('downloadDocxBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const convertAnotherBtn = document.getElementById('convertAnotherBtn');
+        const uploadHint = document.getElementById('uploadHint');
+        const currentConverter = document.getElementById('currentConverter');
+        const formatTags = document.querySelectorAll('.format-tag');
+
+        // Define supported formats for each converter
+        const converterFormats = {
+            'auto': ['docx', 'xlsx', 'pptx', 'pdf', 'html', 'txt', 'rtf', 'md', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'webp'],
+            'pdfplumber': ['pdf'],
+            'marker': ['pdf'],
+            'markitdown': ['docx', 'xlsx', 'pptx', 'pdf', 'html', 'txt', 'rtf', 'md', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'webp'],
+            'md2docx': ['md'],
+            'docx_tables': ['docx']
+        };
+
+        const converterHints = {
+            'auto': 'Support for Word, Excel, PowerPoint, PDF, and more',
+            'pdfplumber': 'PDF files only - optimized for table extraction',
+            'marker': 'PDF files only - advanced OCR and layout preservation',
+            'markitdown': 'Support for Word, Excel, PowerPoint, PDF, images, and more',
+            'md2docx': '.md files only - converts Markdown directly to a Word .docx document',
+            'docx_tables': '.docx files only - extracts headings, tables, and images in document order'
+        };
+
+        function updateSupportedFormats(converter) {
+            const supported = converterFormats[converter];
+            const acceptList = supported.map(ext => `.${ext}`).join(',');
+            
+            // Update file input accept attribute
+            fileInput.setAttribute('accept', acceptList);
+            
+            // Update hint text
+            uploadHint.textContent = converterHints[converter];
+            
+            // Update converter name display
+            currentConverter.textContent = converterSelect.options[converterSelect.selectedIndex].text.split(' -')[0];
+            
+            // Update format tags
+            formatTags.forEach(tag => {
+                const format = tag.getAttribute('data-format');
+                if (supported.includes(format)) {
+                    tag.classList.remove('disabled');
+                } else {
+                    tag.classList.add('disabled');
+                }
+            });
+
+            // Clear selected file if it's no longer supported
+            if (selectedFile) {
+                const fileExt = selectedFile.name.split('.').pop().toLowerCase();
+                if (!supported.includes(fileExt)) {
+                    selectedFile = null;
+                    fileInput.value = '';
+                    selectedFileDiv.classList.remove('show');
+                    convertBtn.disabled = true;
+                    showError(`File type .${fileExt} is not supported by ${converterSelect.options[converterSelect.selectedIndex].text.split(' -')[0]}`);
+                }
+            }
+        }
+
+        // Converter info panels
+        const converterInfos = {
+            'auto': document.getElementById('infoAuto'),
+            'pdfplumber': document.getElementById('infoPdfplumber'),
+            'marker': document.getElementById('infoMarker'),
+            'markitdown': document.getElementById('infoBasic'),
+            'md2docx': document.getElementById('infoMdDocx'),
+            'docx_tables': document.getElementById('infoDocxTables')
+        };
+
+        // Show/hide converter info and update supported formats
+        converterSelect.addEventListener('change', function() {
+            Object.values(converterInfos).forEach(info => info.classList.remove('active'));
+            converterInfos[this.value].classList.add('active');
+            updateSupportedFormats(this.value);
+            // Toggle button label and md2docx hint
+            if (this.value === 'md2docx') {
+                convertBtn.textContent = 'Convert to MS Word';
+                document.getElementById('md2docxNote').style.display = 'block';
+                document.getElementById('docxTablesNote').style.display = 'none';
+            } else if (this.value === 'docx_tables') {
+                convertBtn.textContent = 'Extract Word Document';
+                document.getElementById('md2docxNote').style.display = 'none';
+                document.getElementById('docxTablesNote').style.display = 'block';
+            } else {
+                convertBtn.textContent = 'Convert to Markdown';
+                document.getElementById('md2docxNote').style.display = 'none';
+                document.getElementById('docxTablesNote').style.display = 'none';
+            }
+        });
+
+        // Initialize on page load
+        updateSupportedFormats('auto');
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // File selection
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                selectedFile = fileInput.files[0];
+                const fileExt = selectedFile.name.split('.').pop().toLowerCase();
+                const converter = converterSelect.value;
+                const supported = converterFormats[converter];
+
+                // Check if file type is supported by current converter
+                if (!supported.includes(fileExt)) {
+                    showError(`File type .${fileExt} is not supported by ${converterSelect.options[converterSelect.selectedIndex].text.split(' -')[0]}. Please select a different converter or file.`);
+                    selectedFile = null;
+                    fileInput.value = '';
+                    convertBtn.disabled = true;
+                    return;
+                }
+
+                fileNameSpan.textContent = selectedFile.name;
+                selectedFileDiv.classList.add('show');
+                convertBtn.disabled = false;
+                hideError();
+                resultArea.classList.remove('show');
+            }
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorArea.classList.add('show');
+        }
+
+        function hideError() {
+            errorArea.classList.remove('show');
+        }
+
+        // Convert button
+        convertBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            hideError();
+            loadingArea.classList.add('show');
+            resultArea.classList.remove('show');
+            convertBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            // md2docx: read .md, convert to docx, trigger Save As — no markdown preview
+            if (converterSelect.value === 'md2docx') {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const mdText = e.target.result;
+                    const baseName = selectedFile.name.replace(/\.md$/i, '');
+                    try {
+                        const docxResponse = await fetch('/api/download-docx', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ markdown: mdText, filename: baseName })
+                        });
+                        if (!docxResponse.ok) {
+                            const err = await docxResponse.json();
+                            throw new Error(err.error || 'DOCX conversion failed');
+                        }
+                        const blob = await docxResponse.blob();
+                        if (window.showSaveFilePicker) {
+                            const handle = await window.showSaveFilePicker({
+                                suggestedName: `${baseName}.docx`,
+                                types: [{ description: 'Word Document', accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }]
+                            });
+                            const writable = await handle.createWritable();
+                            await writable.write(blob);
+                            await writable.close();
+                            showToast('✓ Word document saved!');
+                        } else {
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url; a.download = `${baseName}.docx`;
+                            document.body.appendChild(a); a.click();
+                            window.URL.revokeObjectURL(url); document.body.removeChild(a);
+                            showToast('✓ Word document saved!');
+                        }
+                    } catch (err) {
+                        if (err.name !== 'AbortError') showError('DOCX save failed: ' + err.message);
+                    } finally {
+                        loadingArea.classList.remove('show');
+                        convertBtn.disabled = false;
+                    }
+                };
+                reader.readAsText(selectedFile);
+                return;
+            }
+
+            // Map converter selection to backend parameter
+            let converterValue = converterSelect.value;
+            if (converterValue === 'auto') {
+                // Let backend decide (don't send converter param, or send markitdown as default)
+                converterValue = 'markitdown';  // Backend will use pdfplumber if available for PDFs
+            }
+            formData.append('converter', converterValue);
+
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    markdownContent = data.markdown;
+                    filename = data.filename;
+                    
+                    // Display metadata
+                    metadata.innerHTML = `
+                        <div class="metadata-item"><strong>Source:</strong> ${data.metadata.source_file}</div>
+                        <div class="metadata-item"><strong>Format:</strong> ${data.metadata.file_format}</div>
+                        <div class="metadata-item"><strong>Converted:</strong> ${data.metadata.converted_at}</div>
+                        <div class="metadata-item"><strong>Words:</strong> ${data.metadata.word_count.toLocaleString()}</div>
+                        <div class="metadata-item"><strong>Characters:</strong> ${data.metadata.content_length.toLocaleString()}</div>
+                    `;
+
+                    // Display markdown
+                    markdownPreview.textContent = markdownContent;
+
+                    resultArea.classList.add('show');
+                } else {
+                    showError(data.error || 'Conversion failed');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                loadingArea.classList.remove('show');
+                convertBtn.disabled = false;
+            }
+        });
+
+        // Save As .md button (uses File System Access API with fallback)
+        downloadBtn.addEventListener('click', async () => {
+            try {
+                if (window.showSaveFilePicker) {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: `${filename}.md`,
+                        types: [
+                            { description: 'Markdown Files', accept: { 'text/markdown': ['.md'] } },
+                            { description: 'Text Files', accept: { 'text/plain': ['.txt'] } },
+                            { description: 'All Files', accept: { '*/*': [] } }
+                        ]
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(markdownContent);
+                    await writable.close();
+                    showToast('✓ File saved successfully!');
+                } else {
+                    // Fallback for browsers without File System Access API
+                    const blob = new Blob([markdownContent], { type: 'text/markdown' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${filename}.md`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showToast('✓ File downloaded!');
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    showError('Save failed: ' + error.message);
+                }
+            }
+        });
+
+        // Save As .docx button (uses File System Access API with fallback)
+        downloadDocxBtn.addEventListener('click', async () => {
+            try {
+                downloadDocxBtn.textContent = 'Converting...';
+                downloadDocxBtn.disabled = true;
+                const response = await fetch('/api/download-docx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ markdown: markdownContent, filename: filename })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error || 'DOCX conversion failed');
+                }
+
+                const blob = await response.blob();
+                if (window.showSaveFilePicker) {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: `${filename}.docx`,
+                        types: [{ description: 'Word Document', accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] } }]
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    showToast('✓ Word document saved!');
+                } else {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = `${filename}.docx`;
+                    document.body.appendChild(a); a.click();
+                    window.URL.revokeObjectURL(url); document.body.removeChild(a);
+                    showToast('✓ Word document saved!');
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') showError('DOCX save failed: ' + error.message);
+            } finally {
+                downloadDocxBtn.textContent = 'Save As .docx File';
+                downloadDocxBtn.disabled = false;
+            }
+        });
+
+        // Copy button
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(markdownContent);
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✓ Copied!';
+                showToast('✓ Full content copied to clipboard!');
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 2000);
+            } catch (error) {
+                showError('Copy failed: ' + error.message);
+            }
+        });
+
+        // Convert Another File button
+        convertAnotherBtn.addEventListener('click', () => {
+            markdownContent = '';
+            filename = '';
+            selectedFile = null;
+            fileInput.value = '';
+            selectedFileDiv.classList.remove('show');
+            resultArea.classList.remove('show');
+            errorArea.classList.remove('show');
+            loadingArea.classList.remove('show');
+            convertBtn.disabled = true;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${type === 'error' ? '#ef4444' : '#10b981'};
+                color: white;
+                padding: 15px 20px;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 1000;
+                font-weight: 500;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => document.body.removeChild(toast), 3000);
+        }
+    </script>
+</body>
+</html>
