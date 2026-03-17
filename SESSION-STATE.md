@@ -56,6 +56,7 @@
    - Ensures blank lines before each heading
    - Collapses 3+ consecutive blank lines to 2
 4. **`_docx_paragraph_to_md(para)`** — converts a python-docx Paragraph to markdown (respects bold/italic runs, heading prefix)
+   - **Fixed (2026-03-17):** Bold runs now preserve leading/trailing spaces *outside* `**...**` markers to avoid `**Label:**Value` (no space after `**`) rendering as closed bold. Now produces `**Label:** Value` correctly.
 5. **`_docx_table_to_md(table)`** — converts a python-docx Table to a proper `| col | col |` markdown table
 6. **`_docx_extract_inline_images(para, doc)`** — extracts inline images from a paragraph as base64 data URIs
 7. **`extract_pdf_images_for_page(fitz_doc, page_num)`** — helper; extracts images per PDF page as base64 data URIs
@@ -94,12 +95,12 @@ Added `pymupdf` and `pdfplumber`.
 
 ## Last Thing Done
 
-Added `_postprocess_markdown()` function and applied it after all converters in `/api/convert` to fix MarkText (and all markdown viewer) rendering of Copilot-exported documents that use `**Bold: **` instead of real headings.
+Fixed `_docx_paragraph_to_md()` formatting bug where bold runs with trailing spaces were stripped, producing `**Label:**Value` (no space after `**`, breaks bold close). Now preserves leading/trailing spaces *outside* the `**...**` markers for proper markdown: `**Label:** Value`.
 
 ---
 
 ## What To Do Next (if any)
 
-- Test `docx_tables` end-to-end with a real `.docx` file containing tables and images
-- Test `_postprocess_markdown()` with the Copilot meeting notes `.md` file
-- Verify `showSaveFilePicker` Save As works correctly in browser for `.docx` download
+- **TEST:** Convert the `.docx` with the bold formatting issue (user mentioned "Decision on SQL Server Recovery Mode:Keagan") to verify the fix produces proper spacing
+- **VERIFY:** Check that `_postprocess_markdown()` still converts `**Bold: **` headings correctly (should still work; post-processor runs after)
+- **END-TO-END:** Test `docx_tables` with tables and images; verify `showSaveFilePicker` save dialog works
